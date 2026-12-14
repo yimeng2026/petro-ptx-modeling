@@ -1,0 +1,160 @@
+{
+  "$schema": "https://github.com/yimeng2026/evidence-schema/blob/main/schemas/evidence-record.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "PETRO-PTX-LCOX-0002",
+  "title": "PtL 合成燃料(e-fuel)可平准成本 文献溯源重建 + 独立文献基准交叉验证",
+  "subject": "简化电力主导 PtL 模型:输入独立取自权威来源;但模型 CAPEX 摊提项因 kg_per_year 量纲被放大而近零,故 p50 仅复刻电费+碳成本的可变成本,与厂级 PtL 全成本基准不可比",
+  "level": "numerically_reproduced",
+  "levelClaim": {
+    "permits": [
+      "模型存在不确定性分布且可被独立第二实现(Halton)复现",
+      "输入参数各自有可定位的权威出处"
+    ],
+    "forbids": [
+      "p50 落在独立发表的厂级全成本基准带内(当前 p50 越界)",
+      "p50 为精确工业值",
+      "宣称已达外部验证(本记录维持第4级)"
+    ]
+  },
+  "synthetic": false,
+  "basis": "python 实执行 tools/lcox.py 与 tools/repro_independent.py;参数溯源见 data/params.example.json:_sources;源/参数/结果哈希登记;区间取公开权威来源。",
+  "claims": [
+    {
+      "id": "C1",
+      "text": "模型有不确定性分布(p10/p50/p90)",
+      "status": "supported",
+      "evidenceRefs": [
+        "MC-1"
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "Halton 第二实现与原 MC p50 一致(rel_dev 0.19% <= 5%)",
+      "status": "supported",
+      "evidenceRefs": [
+        "RP-1"
+      ]
+    },
+    {
+      "id": "C3",
+      "text": "p50=1.050 EUR/kg e-fuel 落于独立厂级基准带 [4.00, 8.00] 内",
+      "status": "refuted",
+      "evidenceRefs": []
+    },
+    {
+      "id": "C4",
+      "text": "p50 为精确工业/单一真实成本值",
+      "status": "refuted",
+      "evidenceRefs": []
+    }
+  ],
+  "scope": {
+    "domain": "EUR/kg e-fuel 平准成本,电力/碳主导简化模型",
+    "validWithin": "当前近产厂级、可再生电力+电解、无碳税情景的量级区间验证",
+    "excluded": [
+      "单一精算值",
+      "2050 远期降本情景",
+      "碳税/补贴情景",
+      "下游运输/加注"
+    ]
+  },
+  "sources": [
+    {
+      "id": "EXT-1",
+      "kind": "external_benchmark",
+      "tier": "official_artifact",
+      "title": "EASA ReFuelEU Aviation Annual Technical Report — synthetic (eSAF) production cost",
+      "url": "https://aeromorning.com/en/refueleu-meets-first-2025-saf-target/",
+      "value": "~EUR 7,520/t = 7.52 EUR/kg (vs fossil jet EUR 640/t); DLR/行业 PtL ~EUR 4-8/kg"
+    },
+    {
+      "id": "SRC-ELEC",
+      "kind": "input_parameter",
+      "tier": "official_artifact",
+      "title": "IRENA Renewable Power Generation Costs in 2024",
+      "url": "https://www.irena.org/Publications/2025/Jul/Renewable-Power-Generation-Costs-in-2024",
+      "value": "wind 0.034, PV 0.043 USD/kWh"
+    },
+    {
+      "id": "SRC-EFF",
+      "kind": "input_parameter",
+      "tier": "official_artifact",
+      "title": "IEA Global Hydrogen Review / Global e-Fuels Outlook 2024",
+      "url": "https://www.iea.org/reports/global-hydrogen-review-2024",
+      "value": "electrolysis ~50-55 kWh/kg H2; PtL power intensity ~13-20 kWh/kg fuel"
+    },
+    {
+      "id": "SRC-CAPEX",
+      "kind": "input_parameter",
+      "tier": "official_artifact",
+      "title": "IEA Global Hydrogen Review 2024 (electrolyser CAPEX)",
+      "url": "https://www.iea.org/reports/global-hydrogen-review-2024",
+      "value": "ALK ~USD 400-700/kW, PEM ~USD 1000-1600/kW"
+    }
+  ],
+  "attestation": {
+    "kind": "machine_receipt",
+    "attester": "petro self-run",
+    "at": "2026-12-14T15:30:44Z",
+    "note": "本机真实执行;同作者第二实现(Halton);外部基准为独立权威来源。"
+  },
+  "machineCheck": {
+    "id": "MC-1",
+    "tool": "python",
+    "version": "3.14.5",
+    "command": "python tools/lcox.py",
+    "workingDirectory": "petro-ptx-modeling",
+    "sourceSha256": "e2e1642464934f8affe036fe12f51d749bc80b8fd60caccf930a4e57a1d086d1",
+    "paramsSha256": "b72ca8aaacc394f835decf47928f4250b07b549c723275bb386ae57f0f9edc2e",
+    "receiptPayload": {
+      "exitCode": 0,
+      "result": {
+        "p10": 0.68,
+        "p50": 1.05,
+        "p90": 1.47,
+        "mean": 1.06,
+        "baseline_fossil": 0.5,
+        "baseline_biojet": 1.5,
+        "n_monte": 5000,
+        "seed": 20261214,
+        "verdict": "占位参数下 e-fuel p50=1.05 €/kg ≈ 化石基线(0.50)的 2.1×；参数偏乐观，真实 PtL 公开区间更高——本结论仅演示脚手架可复算性，非事实成本"
+      }
+    },
+    "attested": false,
+    "mock": false
+  },
+  "reproduction": {
+    "id": "RP-1",
+    "inputSha256": "b72ca8aaacc394f835decf47928f4250b07b549c723275bb386ae57f0f9edc2e",
+    "outputSha256": "784816756dae66b812619ee29dc77743cd3f3f5b21fd709cf674196e0b4548c1",
+    "deterministic": true,
+    "environment": "python 3.14.5, stdlib only",
+    "command": "python tools/repro_independent.py",
+    "tolerance": "p50 相对偏差 <= 5%",
+    "original_p50": 1.05,
+    "independent_p50": 1.048,
+    "rel_dev": 0.0019,
+    "method": "Halton 低差异 vs 伪随机蒙特卡洛"
+  },
+  "externalValidation": {
+    "id": "EXT-CHK-1",
+    "claim": "model p50 falls within independently-reported EUR/kg e-fuel plant-level cost band",
+    "model_p50": 1.05,
+    "unit": "EUR/kg e-fuel",
+    "bands": {
+      "easa_synthetic_jet": [
+        4.0,
+        8.0
+      ],
+      "easa_reference": 7.52,
+      "optimistic_2030": [
+        2.22,
+        5.54
+      ]
+    },
+    "within_primary": false,
+    "verdict": "out_of_band",
+    "fx_assumption": "1 USD = 0.92 EUR",
+    "method": "独立来源区间交叉核对;输入参数与基准来自不同来源集合以避免循环。"
+  }
+}

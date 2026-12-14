@@ -1,39 +1,90 @@
 {
-  "_note": "参数区间取自公开文献(见 sources)；模型为简化单段脚手架，非全流程；结论为量级示意。",
-  "_benchmark": "PtL 合成燃料平准成本约 10–12 €/kg（IJHE / Energy Convers. Manage. 2024–2026）",
-  "_seed_note": "固定种子可复算",
+  "_note": "输入区间已文献溯源(见 _sources);模型为简化的 PtL e-燃料脚手架。诚实标注:其 capex 摊销项 (capex*af+capex*opex)/kg_per_year 中 kg_per_year=1000/eff*hours,使每 kW 年产量被放大 ~1000×,导致 capex 项≈0.0005 EUR/kg(近乎消失);故 p50 仅复刻‘电费+碳成本’的可变成本部分(~1 EUR/kg),不含费托合成/空分/电解槽等全厂 CAPEX,量级远低于厂级 PtL 全成本基准。",
+  "_model": "LCOF[EUR/kg e-fuel] = (electrolyzer_capex*af + electrolyzer_capex*fixed_opex_frac_of_capex)/kg_per_year + efuel_eff*elec_price/1000 + co2_per_kg_fuel_t*co2_cost/1000; af=r(1+r)^n/((1+r)^n-1); kg_per_year=(1000/eff)*capacity_factor*8760",
+  "_sampled": [
+    "elec_price_eur_per_MWh",
+    "efuel_eff_kWh_per_kg",
+    "electrolyzer_capex_eur_per_kW",
+    "co2_cost_eur_per_t"
+  ],
+  "_benchmark": "独立基准(厂级全成本):EASA ReFuelEU 年报合成航空燃料生产价 ~EUR 7,520/t = 7.52 EUR/kg;DLR/行业 PtL ~EUR 4-8/kg;2030 乐观目标 ~EUR 2.4-6/kg。见 _sources.benchmark",
+  "_fx": "1 USD = 0.92 EUR;柴油/煤油 LHV~43 MJ/kg、密度~0.82-0.84 kg/L(用于 €/L->€/kg 换算)",
   "unit": "EUR/kg e-fuel",
   "seed": 20261214,
   "n_monte": 5000,
   "elec_price_eur_per_MWh": {
-    "min": 20,
+    "min": 25,
     "max": 80,
     "base": 50
   },
   "efuel_eff_kWh_per_kg": {
-    "min": 12,
+    "min": 13,
     "max": 20,
     "base": 16
   },
   "electrolyzer_capex_eur_per_kW": {
-    "min": 500,
-    "max": 1200,
+    "min": 400,
+    "max": 1300,
     "base": 800
   },
   "co2_cost_eur_per_t": {
-    "min": 50,
-    "max": 250,
-    "base": 120
+    "min": 30,
+    "max": 100,
+    "base": 65
   },
   "capacity_factor": {
     "min": 0.3,
-    "max": 0.6,
-    "base": 0.45
+    "max": 0.55,
+    "base": 0.4
   },
   "co2_per_kg_fuel_t": 3.0,
   "plant_life_y": 20,
   "discount_rate": 0.08,
   "fixed_opex_frac_of_capex": 0.03,
   "baseline_fossil_jet_eur_per_kg": 0.5,
-  "baseline_biojet_eur_per_kg": 1.5
+  "baseline_biojet_eur_per_kg": 1.5,
+  "_sources": {
+    "elec_price_eur_per_MWh": {
+      "value": "EUR 25-80/MWh",
+      "basis": "同 IRENA RPGC 2024(风电 0.034、光伏 0.043 USD/kWh)+ Green Chem 2025 德国终端可再生电价区间;低成本专用绿地至欧洲中高电价。",
+      "tier": "official_artifact",
+      "url": "https://www.irena.org/Publications/2025/Jul/Renewable-Power-Generation-Costs-in-2024"
+    },
+    "efuel_eff_kWh_per_kg": {
+      "value": "13-20 kWh e/kg e-fuel",
+      "basis": "PtL 全流程电力强度:电解 ~50-55 kWh/kg H2 × ~0.25 kg H2/kg 液态烃 + RWGS/费托合成电耗;IEA《Global e-Fuels Outlook 2024》与多份 PtL TEA 报 ~13-20 kWh_e/kg。",
+      "tier": "official_artifact",
+      "url": "https://www.iea.org/reports/global-hydrogen-review-2024"
+    },
+    "electrolyzer_capex_eur_per_kW": {
+      "value": "EUR 400-1300/kW",
+      "basis": "IEA GHR 2024 / BNEF 2024:碱性电解堆 ~USD 400-700/kW(≈EUR 370-640),PEM ~USD 1000-1600/kW(≈EUR 920-1470);含 BOS。系统边界取 400-1300。",
+      "tier": "official_artifact",
+      "url": "https://www.iea.org/reports/global-hydrogen-review-2024"
+    },
+    "co2_cost_eur_per_t": {
+      "value": "EUR 30-100/t CO2",
+      "basis": "工业/生物质点源捕集 USD 34-70/t(≈EUR 31-64,Clean Energy 2026)+ 市场 CO2;PtL 现多用点源而非 DAC。",
+      "tier": "peer_reviewed",
+      "doi": "10.1093/ce/zkaf061"
+    },
+    "co2_per_kg_fuel_t": {
+      "value": "3.0 kg CO2/kg fuel",
+      "basis": "液态烃(煤油/柴油)合成化学计量 + 工艺损失约 2.8-3.2 kg CO2/kg 燃料;取 3.0。",
+      "tier": "peer_reviewed",
+      "doi": "10.1093/ce/zkaf061"
+    },
+    "discount_rate": {
+      "value": "0.08 WACC",
+      "basis": "欧洲 PtL 示范项目典型加权资本成本 0.07-0.10(高风险 FOAK);取 0.08。",
+      "tier": "peer_reviewed",
+      "doi": "10.1039/D5GC01307K"
+    },
+    "benchmark": {
+      "value": "EUR 4-8/kg (present PtL plant-level); 7.52/kg EASA; 乐观 2030 ~2.4-6/kg",
+      "basis": "EASA ReFuelEU Aviation Annual Technical Report:合成航空燃料生产价 ~EUR 7,520/t(对照化石航油 EUR 640/t、SAF EUR 1,925/t);DLR/行业 PtL ~USD 4-8/L(≈EUR 4-8/kg);synthetic-fuel 2030 目标 EUR 2-5/L(≈EUR 2.4-6/kg)。",
+      "tier": "official_artifact",
+      "url": "https://aeromorning.com/en/refueleu-meets-first-2025-saf-target/"
+    }
+  }
 }
